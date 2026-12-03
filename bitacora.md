@@ -293,3 +293,28 @@ Comparaciones con 10.000 libros: burbuja 49.990.149, selección 49.995.000, inse
 - Al multiplicar n por 10, los básicos pasan de unas 0,3 a 1,1 ms a 90 a 378 ms, que es el crecimiento cuadrático esperado (unas 100 veces más). Por eso no se prueban con 100.000: por esa proporción tardarían segundos o decenas de segundos (es una estimación, no una medición).
 - Quick Sort con 100.000 libros hizo unos 40 millones de comparaciones, unas 25 veces más que Merge Sort, aunque ordenó los datos en 0,25 s. La causa es que la clave es el año y solo hay 125 valores distintos, así que cada año tiene cientos de libros iguales. El esquema de Lomuto usado manda a un solo lado los elementos iguales al pivote, y cada grupo de m iguales cuesta del orden de m² comparaciones. Con claves únicas (como el ISBN) la misma implementación hizo unas 160.000 comparaciones con 10.000 libros. Para muchas claves repetidas, Merge Sort es la opción más segura; una partición en tres zonas (menores, iguales y mayores) lo corregiría, pero no se implementó.
 - Corrección sobre el MiniReto 9: la medición de 4.000 libros se hizo con una sola corrida en frío, donde Merge Sort ganó por poco (6,4 ms contra 7,0 a 9,3 ms de la inserción) y en una corrida posterior quedó 7,9 ms contra 7,5 ms. Con calentamiento y repeticiones la diferencia es clara: con 4.000 libros, el mejor tiempo fue unos 0,8 ms para Merge Sort frente a 5,4 ms de la inserción, 11,1 ms de la selección y 18,2 ms de la burbuja. Por eso el laboratorio final usa el mejor tiempo de varias repeticiones.
+
+
+## Cierre: resumen de los MiniRetos (v1.0)
+
+El texto entregado solo describe los MiniRetos 9 a 12. Los MiniRetos 1 a 8 (Días 1 y 2) no están incluidos, así que su resultado, el catálogo v0.2, se reconstruyó en un solo commit de punto de partida y no tiene un commit por cada uno. El historial tiene un commit por cada MiniReto 9, 10, 11 y 12, y uno de lanzamiento.
+
+| MiniReto | Qué se construyó | Resultado principal |
+|---|---|---|
+| 1 a 8 (v0.2, reconstruido) | Catálogo, generador de datos, comparadores, búsqueda lineal y binaria, burbuja, selección e inserción, experimento de estabilidad y laboratorio | Selección no estable (608 violaciones); burbuja e inserción estables |
+| 9 | Merge Sort con `mezclar`, árbol de divisiones, conteo de comparaciones y estabilidad | 1.533.061 comparaciones con 100.000 libros (por debajo de n·log2(n) = 1.660.964); estable |
+| 10 | Quick Sort con pivote fijo y aleatorio, traza de la primera partición y peor caso | Con datos ordenados el pivote fijo crece como n(n-1)/2 y con 10.000 libros se desborda la pila; el pivote aleatorio lo corrige; no es estable |
+| 11 | Top-K por ordenamiento y por selección, y autocompletar con búsqueda binaria | La selección gana con k = 5 o 10 (hasta 10 veces menos tiempo) y pierde con k = 5.000 (313 veces más comparaciones); autocompletar lee unas 27 posiciones de 100.000 |
+| 12 | Integración en el catálogo, demostración, laboratorio con cinco algoritmos y documentación | Sin `sort` en `src`; con 100.000 libros, Merge Sort y Quick Sort terminan en menos de un segundo |
+
+### Qué se aprendió
+
+- Un algoritmo O(n²) funciona bien con pocos datos y se vuelve inviable al crecer: con 10.000 libros la diferencia con Merge Sort ya era de unas 40 a 90 veces en tiempo.
+- El mejor caso, el promedio y el peor caso importan por separado: Quick Sort es rápido en promedio, pero con un pivote fijo y datos ordenados deja de serlo y además llena la pila de llamadas.
+- Elegir el algoritmo depende de lo que se necesita (estabilidad, memoria, garantía de tiempo) y también de los datos reales: las claves repetidas degradaron a Quick Sort aunque la teoría promedio dijera otra cosa.
+- Medir bien exige cuidado: una sola corrida en frío puede engañar, y los datos de prueba mal generados (ISBN ya ordenados, títulos casi todos repetidos) llevaron a conclusiones falsas hasta que se detectaron.
+- Ordenar una vez para consultar muchas veces compensa: la búsqueda binaria y el autocompletar se apoyan en copias ordenadas.
+
+### Entrega
+
+El repositorio queda sin remoto conectado ni push. El commit de lanzamiento lleva la etiqueta `v1.0`. Se verificó que el repositorio se clona y que `node src/catalogo.js` y `node src/laboratorio.js` funcionan desde la copia limpia.

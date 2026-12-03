@@ -244,3 +244,52 @@ Por qué funciona: en un arreglo ordenado, todos los títulos que empiezan con u
 | Varios libros con el mismo título | El título aparece una vez por cada libro; así el costo se mantiene en O(log n + k) |
 
 Limitaciones: la normalización quita las tildes y también la virgulilla de la eñ, así que "ñ" se trata como "n". El espacio al final del texto cuenta (no se recorta), porque "la " y "la" son prefijos distintos.
+
+
+## MiniReto 12: Integración del catálogo y laboratorio final
+
+### Cambios en src/catalogo.js
+
+Ya no se usa `sort` del lenguaje en ningún archivo de `src`:
+
+| Pieza | Antes (v0.2) | Ahora |
+|---|---|---|
+| Copia ordenada por ISBN | `sort` | Merge Sort con `porIsbn` |
+| Copia ordenada por título | No existía | Merge Sort con `porTitulo` |
+| Consulta por ISBN | Búsqueda binaria exacta | Búsqueda binaria exacta sobre la copia hecha con Merge Sort |
+| Consulta por título | Recorrido completo del catálogo | Búsqueda binaria de límite inferior y recorrido de los títulos iguales |
+| Consulta por autor | Recorrido completo | Recorrido completo (no hay copia ordenada por autor) |
+| Ranking | No existía | `topPrestados` (Merge Sort) |
+| Autocompletar | No existía | `autocompletar` sobre la copia por título |
+| Exhibición ordenada por año | `sort` | Merge Sort con `porAnio` |
+
+La demostración (`node src/catalogo.js`) trabaja con 100.000 libros y muestra: consultas por ISBN, título y autor, el top 10 de más prestados, tres ejemplos de autocompletar ("la ca", "el es", "LA M") y la exhibición de las obras de un autor ordenadas por año. Preparar las dos copias ordenadas (ISBN y título) con Merge Sort tardó unos 244 ms.
+
+### Ajuste en los datos de prueba
+
+Los títulos que genera `src/datos.js` ahora terminan con un número de volumen (por ejemplo "La campana (vol. 375)"), generado con un generador de números aparte. Antes había solo unos 300 títulos distintos entre 100.000 libros, y el autocompletar mostraba el mismo título varias veces seguidas. Los demás campos (año, autor, préstamos, ISBN) no cambiaron, así que los resultados de los MiniRetos 9, 10 y 11 siguen siendo los mismos.
+
+### Laboratorio final
+
+`node src/laboratorio.js` compara los cinco algoritmos (con Quick Sort en sus dos versiones de pivote) con 1.000, 10.000 y 100.000 libros aleatorios ordenados por año. Los básicos solo se prueban hasta 10.000. En cada caso se verifica de forma automática que el resultado esté ordenado, que tenga la misma cantidad de libros y que sean los mismos (por ISBN). Cada tiempo es el mejor de 3 repeticiones.
+
+Resultado de una corrida (los tiempos dependen de la máquina):
+
+| Algoritmo | 1.000 libros | 10.000 libros | 100.000 libros |
+|---|---|---|---|
+| Burbuja | 1,1 ms | 377,8 ms | no se prueba |
+| Selección | 0,9 ms | 89,6 ms | no se prueba |
+| Inserción | 0,3 ms | 162,8 ms | no se prueba |
+| Merge Sort | 0,3 ms | 4,2 ms | 49,3 ms |
+| Quick Sort (pivote último) | 0,1 ms | 5,7 ms | 252,5 ms |
+| Quick Sort (pivote aleatorio) | 0,4 ms | 5,8 ms | 251,5 ms |
+
+Todos los algoritmos superaron la verificación de orden. Con 100.000 libros, Merge Sort y Quick Sort terminaron en bastante menos de un segundo.
+
+Comparaciones con 10.000 libros: burbuja 49.990.149, selección 49.995.000, inserción 24.860.224, Merge Sort 120.239 y Quick Sort unas 490.000.
+
+### Observaciones
+
+- Al multiplicar n por 10, los básicos pasan de unas 0,3 a 1,1 ms a 90 a 378 ms, que es el crecimiento cuadrático esperado (unas 100 veces más). Por eso no se prueban con 100.000: por esa proporción tardarían segundos o decenas de segundos (es una estimación, no una medición).
+- Quick Sort con 100.000 libros hizo unos 40 millones de comparaciones, unas 25 veces más que Merge Sort, aunque ordenó los datos en 0,25 s. La causa es que la clave es el año y solo hay 125 valores distintos, así que cada año tiene cientos de libros iguales. El esquema de Lomuto usado manda a un solo lado los elementos iguales al pivote, y cada grupo de m iguales cuesta del orden de m² comparaciones. Con claves únicas (como el ISBN) la misma implementación hizo unas 160.000 comparaciones con 10.000 libros. Para muchas claves repetidas, Merge Sort es la opción más segura; una partición en tres zonas (menores, iguales y mayores) lo corregiría, pero no se implementó.
+- Corrección sobre el MiniReto 9: la medición de 4.000 libros se hizo con una sola corrida en frío, donde Merge Sort ganó por poco (6,4 ms contra 7,0 a 9,3 ms de la inserción) y en una corrida posterior quedó 7,9 ms contra 7,5 ms. Con calentamiento y repeticiones la diferencia es clara: con 4.000 libros, el mejor tiempo fue unos 0,8 ms para Merge Sort frente a 5,4 ms de la inserción, 11,1 ms de la selección y 18,2 ms de la burbuja. Por eso el laboratorio final usa el mejor tiempo de varias repeticiones.

@@ -52,12 +52,14 @@ function permutacion(cantidad, aleatorio) {
 function generarLibros(cantidad, semilla = 42) {
   const aleatorio = crearAleatorio(semilla);
   const mezcla = permutacion(cantidad, crearAleatorio(semilla + 1));
+  const volumenes = crearAleatorio(semilla + 2);
   const libros = [];
   for (let i = 0; i < cantidad; i++) {
     const [sustantivo, articulo] = elegir(sustantivos, aleatorio);
     const complemento = elegir(complementos, aleatorio);
     const base = `${articulo === "la" ? "La" : "El"} ${sustantivo}`;
-    const titulo = complemento === "" ? base : `${base} ${complemento}`;
+    const volumen = 1 + Math.floor(volumenes() * 400);
+    const titulo = `${complemento === "" ? base : `${base} ${complemento}`} (vol. ${volumen})`;
     libros.push({
       isbn: `978${String(1000000000 + mezcla[i])}`,
       titulo,

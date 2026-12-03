@@ -1,6 +1,7 @@
 const { generarLibros } = require("./datos");
 const { porAnio, contador } = require("./comparadores");
 const { burbuja, seleccion, insercion } = require("./basicos");
+const { mergeSort } = require("./mergeSort");
 
 function estaOrdenado(arreglo, comparar) {
   for (let i = 1; i < arreglo.length; i++) {
@@ -25,6 +26,7 @@ const algoritmos = [
   { nombre: "Burbuja", funcion: burbuja },
   { nombre: "Selección", funcion: seleccion },
   { nombre: "Inserción", funcion: insercion },
+  { nombre: "Merge Sort", funcion: mergeSort },
 ];
 
 function ejecutar() {

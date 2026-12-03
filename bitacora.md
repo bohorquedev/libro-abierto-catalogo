@@ -178,3 +178,69 @@ Justificación:
 ### Laboratorio
 
 El laboratorio ahora incluye ambas versiones de Quick Sort con 4.000 libros aleatorios.
+
+
+## MiniReto 11: Top-K y autocompletar
+
+### Los 10 libros más prestados
+
+- `topPrestados(libros, k)` ordena una copia con Merge Sort por préstamos de mayor a menor y toma los primeros k. El arreglo original no se modifica. Merge Sort es estable, así que los libros con los mismos préstamos conservan su orden original.
+- `topPrestadosSeleccion(libros, k)` hace k pasadas: en cada una busca el libro con más préstamos entre los que quedan y lo deja en la posición que le corresponde.
+
+Con 10.000 libros, el top 10 obtenido tiene los préstamos 495, 490, 490, 486, 485, 483, 482, 481, 478 y 474, de mayor a menor.
+
+### Comparación de las dos versiones
+
+Análisis en Big O:
+
+| Versión | Tiempo | Memoria adicional |
+|---|---|---|
+| Ordenar y cortar | O(n log n), sin importar el valor de k | O(n) |
+| Selección parcial (k pasadas) | O(k·n) | O(n) por la copia del arreglo |
+
+Mediciones con 10.000 libros (mejor de 3 repeticiones):
+
+| k | Ordenar y cortar | Selección |
+|---|---|---|
+| 10 | 119.932 comparaciones, 2,44 ms | 99.945 comparaciones, 0,49 ms |
+| 5 | 119.932 comparaciones, 3,27 ms | 49.985 comparaciones, 0,23 ms |
+| 5.000 | 119.932 comparaciones, 2,67 ms | 37.497.500 comparaciones, 179,10 ms |
+
+Cuándo conviene cada una:
+- Con k pequeño (10 o 5), la selección gana: k·n queda por debajo de n·log2(n) mientras k sea menor que log2(n), que con 10.000 libros es cerca de 13. Hizo entre 5 y 10 veces menos tiempo que ordenar todo.
+- Con k grande (5.000), ordenar gana por mucho: la selección hizo unas 313 veces más comparaciones (37,5 millones contra 120 mil) y tardó 179 ms contra 2,7 ms.
+- Ordenar el catálogo completo tiene además otra ventaja: el mismo trabajo sirve para cualquier k y deja todo el ranking disponible.
+- Para el ranking del año ("los 10 más prestados"), la selección es la opción más económica; el límite entre una y otra está en k ≈ log2(n).
+- Se dejó `topPrestados` como la función principal por ser la que no se degrada con k grande.
+
+### Autocompletar con búsqueda binaria
+
+Pasos:
+1. Se ordena una copia del catálogo por título, sin distinguir mayúsculas ni tildes (`porTitulo` usa el título normalizado: se pasa a minúsculas y se quitan las marcas de las tildes).
+2. `primeraPosicionPrefijo(titulosOrdenados, prefijo)` hace una búsqueda binaria de límite inferior: devuelve la primera posición cuyo título es mayor o igual que el prefijo.
+3. `autocompletar(librosOrdenadosPorTitulo, prefijo, max)` parte de esa posición y avanza mientras el título empiece con el prefijo (`startsWith`) y no se hayan reunido `max` resultados.
+
+Por qué funciona: en un arreglo ordenado, todos los títulos que empiezan con un prefijo quedan juntos y en una sola racha, y el primero de la racha es el primero que es mayor o igual que el prefijo. Por eso basta con empezar ahí y detenerse en el primer título que ya no coincide.
+
+### Complejidad O(log n + k)
+
+- La búsqueda binaria descarta la mitad del rango en cada paso, así que tarda como máximo log2(n) pasos, cada uno con una sola comparación de textos. Con n = 100.000 son unos 17 pasos.
+- El recorrido posterior revisa como máximo k elementos (más uno que corta la racha), cada uno con un `startsWith`. Eso es O(k).
+- No se recorre el catálogo completo: el costo es O(log n + k) y no O(n).
+- Comprobación experimental: con 100.000 libros y max = 10, un contador sobre el arreglo registró solo 27 lecturas de posiciones (17 de la búsqueda binaria y 10 de los resultados), no 100.000. Además el resultado coincidió con una búsqueda completa de referencia en siete prefijos distintos.
+- El costo de ordenar la copia por título (O(n log n)) se paga una sola vez al preparar el catálogo, no en cada tecla que escribe el usuario.
+
+### Casos borde documentados
+
+| Caso | Comportamiento |
+|---|---|
+| Prefijo frecuente ("la ca") | Devuelve hasta `max` títulos en orden alfabético; con `max` = 3 devuelve los tres primeros, con `max` = 10 los 6 que existen |
+| Un solo resultado ("la camp") | Devuelve ese único título |
+| Sin resultados ("xyz", un prefijo más largo que cualquier título, catálogo vacío) | Devuelve un arreglo vacío |
+| Cadena vacía | Devuelve un arreglo vacío: no se sugiere nada hasta que el usuario escriba. Fue una decisión de diseño, porque con la cadena vacía todos los títulos "empiezan" igual |
+| Mayúsculas y tildes ("ÁRBOL", "arbol") | Se ignoran: ambas escrituras encuentran los mismos títulos |
+| Título completo como prefijo ("la cabaña") | Lo devuelve a él (y a otros que empiecen igual, si existen) |
+| `max` = 0 | Devuelve un arreglo vacío |
+| Varios libros con el mismo título | El título aparece una vez por cada libro; así el costo se mantiene en O(log n + k) |
+
+Limitaciones: la normalización quita las tildes y también la virgulilla de la eñ, así que "ñ" se trata como "n". El espacio al final del texto cuenta (no se recorta), porque "la " y "la" son prefijos distintos.

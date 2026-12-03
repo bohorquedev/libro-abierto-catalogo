@@ -38,8 +38,20 @@ function elegir(lista, aleatorio) {
   return lista[Math.floor(aleatorio() * lista.length)];
 }
 
+function permutacion(cantidad, aleatorio) {
+  const indices = Array.from({ length: cantidad }, (_, i) => i);
+  for (let i = cantidad - 1; i > 0; i--) {
+    const j = Math.floor(aleatorio() * (i + 1));
+    const auxiliar = indices[i];
+    indices[i] = indices[j];
+    indices[j] = auxiliar;
+  }
+  return indices;
+}
+
 function generarLibros(cantidad, semilla = 42) {
   const aleatorio = crearAleatorio(semilla);
+  const mezcla = permutacion(cantidad, crearAleatorio(semilla + 1));
   const libros = [];
   for (let i = 0; i < cantidad; i++) {
     const [sustantivo, articulo] = elegir(sustantivos, aleatorio);
@@ -47,7 +59,7 @@ function generarLibros(cantidad, semilla = 42) {
     const base = `${articulo === "la" ? "La" : "El"} ${sustantivo}`;
     const titulo = complemento === "" ? base : `${base} ${complemento}`;
     libros.push({
-      isbn: `978${String(((i + 1) * 48271) % 2147483647).padStart(10, "0")}`,
+      isbn: `978${String(1000000000 + mezcla[i])}`,
       titulo,
       tituloNormalizado: normalizar(titulo),
       autor: `${elegir(nombres, aleatorio)} ${elegir(apellidos, aleatorio)}`,

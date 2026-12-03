@@ -2,6 +2,7 @@ const { generarLibros } = require("./datos");
 const { porAnio, contador } = require("./comparadores");
 const { burbuja, seleccion, insercion } = require("./basicos");
 const { mergeSort } = require("./mergeSort");
+const { quickSort, quickSortAleatorio } = require("./quickSort");
 
 function estaOrdenado(arreglo, comparar) {
   for (let i = 1; i < arreglo.length; i++) {
@@ -27,6 +28,8 @@ const algoritmos = [
   { nombre: "Selección", funcion: seleccion },
   { nombre: "Inserción", funcion: insercion },
   { nombre: "Merge Sort", funcion: mergeSort },
+  { nombre: "Quick Sort (último)", funcion: quickSort },
+  { nombre: "Quick Sort (aleat.)", funcion: quickSortAleatorio },
 ];
 
 function ejecutar() {
@@ -35,7 +38,7 @@ function ejecutar() {
   for (const algoritmo of algoritmos) {
     const resultado = medir(algoritmo.funcion, libros, porAnio);
     console.log(
-      `${algoritmo.nombre.padEnd(12)} ${resultado.milisegundos.toFixed(1).padStart(9)} ms  ${String(resultado.comparaciones).padStart(10)} comparaciones  orden ${resultado.correcto ? "OK" : "FALLA"}`
+      `${algoritmo.nombre.padEnd(20)} ${resultado.milisegundos.toFixed(1).padStart(9)} ms  ${String(resultado.comparaciones).padStart(10)} comparaciones  orden ${resultado.correcto ? "OK" : "FALLA"}`
     );
   }
 }

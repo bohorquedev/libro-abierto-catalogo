@@ -93,3 +93,88 @@ Resultado de tres corridas (ms):
 | Merge Sort | 6,4 a 6,5 | 42.687 |
 
 Merge Sort fue el más rápido en las tres corridas. Con 4.000 libros la ventaja de tiempo sobre la inserción es pequeña porque el motor de JavaScript ejecuta muy rápido un número de operaciones tan bajo; en comparaciones, en cambio, Merge Sort usa unas 92 veces menos que la inserción, y esa diferencia se convierte en tiempo a medida que crece n (se mide con 10.000 y 100.000 libros en el MiniReto 12).
+
+
+## MiniReto 10: Quick Sort
+
+### Corrección previa en los datos de prueba
+
+Al preparar las mediciones se vio que el generador producía los ISBN ya ordenados (para hasta unos 44.000 libros), así que los datos que se creían aleatorios por ISBN en realidad llegaban ordenados. Se corrigió en `src/datos.js` con una permutación mezclada que usa su propio generador de números, de modo que año, título, autor y préstamos no cambian y los resultados del MiniReto 9 siguen siendo los mismos (por eso las comparaciones de Merge Sort no variaron).
+
+### Cómo funciona
+
+- `particion(arreglo, inicio, fin, comparar)` usa el esquema de Lomuto con el último elemento como pivote: recorre el rango, manda a la izquierda los elementos menores que el pivote y al final coloca el pivote en su posición definitiva, que devuelve.
+- `quickSort(arreglo, comparar)` trabaja sobre una copia y se llama a sí mismo con índices sobre cada lado del pivote.
+- `quickSortAleatorio` es la segunda versión: antes de cada partición elige un elemento al azar y lo intercambia con el último, que sigue haciendo de pivote.
+
+### Traza de la primera partición
+
+Sobre `[2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002]`, con pivote 2002 (último elemento) y `i` como frontera de los menores (empieza en -1):
+
+| j | Elemento | ¿Menor que 2002? | Acción | Arreglo después |
+|---|---|---|---|---|
+| 0 | 2006 | No | Nada | [2006, 1967, 2004, 1924, 1999, 2007, 1988, 2002] |
+| 1 | 1967 | Sí | i = 0, intercambia posiciones 0 y 1 | [1967, 2006, 2004, 1924, 1999, 2007, 1988, 2002] |
+| 2 | 2004 | No | Nada | [1967, 2006, 2004, 1924, 1999, 2007, 1988, 2002] |
+| 3 | 1924 | Sí | i = 1, intercambia posiciones 1 y 3 | [1967, 1924, 2004, 2006, 1999, 2007, 1988, 2002] |
+| 4 | 1999 | Sí | i = 2, intercambia posiciones 2 y 4 | [1967, 1924, 1999, 2006, 2004, 2007, 1988, 2002] |
+| 5 | 2007 | No | Nada | [1967, 1924, 1999, 2006, 2004, 2007, 1988, 2002] |
+| 6 | 1988 | Sí | i = 3, intercambia posiciones 3 y 6 | [1967, 1924, 1999, 1988, 2004, 2007, 2006, 2002] |
+| fin | Pivote | | Intercambia posiciones i + 1 = 4 y 7 | [1967, 1924, 1999, 1988, **2002**, 2007, 2006, 2004] |
+
+El pivote 2002 queda en su posición definitiva (la 4). A la izquierda quedan los menores `[1967, 1924, 1999, 1988]` y a la derecha los mayores `[2007, 2006, 2004]`, que se ordenan de forma recursiva.
+
+### Qué pasa con datos ya ordenados
+
+Se usó el ISBN como clave porque es único, y así no hay empates que alteren la medición.
+
+Crecimiento con pivote fijo (el último) sobre datos ya ordenados:
+
+| n | Comparaciones | n(n-1)/2 | Tiempo |
+|---|---|---|---|
+| 1.000 | 499.500 | 499.500 | 5,7 ms |
+| 2.000 | 1.999.000 | 1.999.000 | 26,4 ms |
+| 4.000 | 7.998.000 | 7.998.000 | 114,3 ms |
+
+Con 10.000 libros:
+
+| Caso | Resultado |
+|---|---|
+| Pivote fijo, aleatorios | 162.126 comparaciones, 4,6 ms |
+| Pivote fijo, ya ordenados | `RangeError: Maximum call stack size exceeded` tras unos 40 millones de comparaciones |
+| Pivote aleatorio, aleatorios | 168.519 comparaciones, 4,8 ms |
+| Pivote aleatorio, ya ordenados | 151.642 comparaciones, 3,9 ms |
+| Pivote aleatorio, invertidos | 163.456 comparaciones, 4,2 ms |
+
+Qué ocurre con el segundo caso: el programa se cae. Es lo mismo que le pasó al sistema del otro proyecto.
+
+Por qué: en un arreglo ya ordenado, el último elemento es el mayor del rango. Todos los demás son menores, así que la partición los deja a la izquierda y el pivote queda en el extremo: la división es de n-1 elementos contra 0 en lugar de mitad y mitad. Cada llamada solo quita un elemento, entonces:
+- Hay n niveles de recursión en vez de log n, y cada nivel recorre casi todo el rango: (n-1) + (n-2) + ... + 1 = n(n-1)/2 comparaciones, que es O(n²). Los datos lo confirman: al duplicar n las comparaciones se multiplican por 4 y coinciden exactamente con n(n-1)/2.
+- Además la pila de llamadas llega a n niveles de profundidad. Con 10.000 libros supera el límite de Node y el programa se detiene con `RangeError`. Con datos invertidos ocurre lo mismo, porque entonces el último elemento es el menor.
+
+### Pivote aleatorio
+
+Con el pivote elegido al azar, un orden de entrada particular ya no produce siempre la peor división. Con 10.000 libros ordenados e invertidos bastó con unas 150.000 a 165.000 comparaciones, cercano a n·log2(n) = 132.877, y no hubo desbordamiento de pila. La versión con pivote aleatorio corrige el problema.
+
+### Estabilidad
+
+Experimento con 2.000 libros ordenados por año: Quick Sort tuvo 865 violaciones y la versión aleatoria 928 (este valor varía en cada ejecución). Conclusión: Quick Sort no es estable, porque la partición intercambia elementos que están lejos entre sí y puede cambiar el orden relativo de libros con el mismo año.
+
+### Merge Sort frente a Quick Sort
+
+| Característica | Merge Sort | Quick Sort |
+|---|---|---|
+| Mejor caso | O(n log n) | O(n log n) |
+| Caso promedio | O(n log n) | O(n log n) |
+| Peor caso | O(n log n) | O(n²) con pivote fijo y datos ordenados o invertidos; con pivote aleatorio es muy improbable |
+| Memoria adicional | O(n) por los arreglos que crea al dividir y mezclar | O(log n) de pila en promedio; ordena en el lugar (sobre una copia) |
+| Estable | Sí | No |
+
+Justificación:
+- Merge Sort tiene el mismo costo sin importar el orden de los datos y conserva el orden de los libros con la misma clave, a cambio de memoria extra proporcional a n.
+- Quick Sort necesita poca memoria adicional y es muy rápido en promedio (menos comparaciones y menos copias), pero con pivote fijo tiene un peor caso O(n²) y su recursión puede llegar a profundidad n. Con pivote aleatorio ese riesgo casi desaparece.
+- Para las computadoras antiguas con poca memoria, la opción es Quick Sort con pivote aleatorio; para el reordenamiento nocturno general, donde importa la garantía y el orden estable, Merge Sort.
+
+### Laboratorio
+
+El laboratorio ahora incluye ambas versiones de Quick Sort con 4.000 libros aleatorios.
